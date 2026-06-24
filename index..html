@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《死去活來》文學深度挑戰遊戲 🌟</title>
+    <!-- Tailwind CSS (用於快速佈局與美化) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #121212;
+            color: #FFFFFF;
+        }
+
+        /* 漸層黑金霓虹效果 */
+        .gold-border {
+            border: 2px solid #D4AF37;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+        }
+
+        .gold-text {
+            color: #D4AF37;
+            text-shadow: 0 0 5px rgba(212, 175, 55, 0.5);
+        }
+
+        .gold-bg {
+            background: linear-gradient(135deg, #D4AF37 0%, #AA7C11 100%);
+        }
+
+        /* 答對的星星閃爍動畫 */
+        @keyframes star-flicker {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        .animate-correct {
+            animation: star-flicker 0.6s ease-in-out infinite;
+        }
+
+        /* 按鈕 hover 的平滑放大 */
+        .btn-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-hover:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 20px rgba(212, 175, 55, 0.4);
+        }
+
+        /* 彩色紙屑（Canvas 粒子特效）的容器 */
+        #celebration-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 bg-[#121212]">
+
+    <!-- 粒子慶祝畫布 -->
+    <canvas id="celebration-canvas"></canvas>
+
+    <!-- 頂部導航與進度條 -->
+    <header class="w-full max-w-4xl mx-auto flex justify-between items-center py-4 border-b border-gray-800">
+        <div class="flex items-center space-x-2">
+            <span class="text-2xl">📚</span>
+            <h1 class="text-xl font-bold tracking-wider gold-text">死去活來 <span class="text-white text-sm font-normal">・ 國文深度挑戰</span></h1>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div class="text-sm font-medium">
+                ⭐ 分數: <span id="score-display" class="text-yellow-400 font-bold">0</span>
+            </div>
+            <div class="text-sm font-medium">
+                💎 關卡: <span id="progress-text" class="text-amber-400 font-bold">0 / 0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 遊戲主容器 -->
+    <main class="flex-grow w-full max-w-4xl mx-auto flex flex-col justify-center my-6">
+        
+        <!-- 1. 開始畫面 -->
+        <div id="start-screen" class="bg-[#1c1c1c] p-8 rounded-3xl gold-border text-center space-y-6">
+            <div class="text-6xl animate-bounce">👵🎋🐕</div>
+            <h2 class="text-3xl font-extrabold text-white">歡迎來到《死去活來》教學遊戲！</h2>
+            <p class="text-gray-300 max-w-lg mx-auto text-base leading-relaxed">
+                本遊戲將帶你化身「文學探險家」，深入探索黃春明經典鄉土小說〈死去活來〉中的細節，重新省思高齡社會中的<strong>家庭倫理、人倫親疏與社會變遷</strong>。
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-2xl mx-auto bg-black bg-opacity-30 p-4 rounded-xl text-sm text-gray-400">
+                <div class="flex items-center space-x-2">
+                    <span class="text-amber-400">🎯</span>
+                    <span><strong>10 道</strong> 經典情境與文學脈絡題</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-amber-400">✨</span>
+                    <span>驚喜<strong>答對特效與精美回饋</strong></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-amber-400">🏆</span>
+                    <span>榮登<strong>「文學大師級」</strong>高分榜</span>
+                </div>
+            </div>
+            <button id="start-btn" class="gold-bg text-black font-black py-4 px-10 rounded-full text-lg shadow-lg btn-hover tracking-wider">
+                開始文學探險 🚀
+            </button>
+        </div>
+
+        <!-- 2. 遊戲進行畫面 -->
+        <div id="game-screen" class="hidden bg-[#1c1c1c] p-6 rounded-3xl gold-border flex flex-col justify-between min-h-[450px]">
+            <!-- 題目類型標籤 & 關卡進度列 -->
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <span id="question-tag" class="bg-gray-800 text-[#D4AF37] px-3  py-1 rounded-full text-xs font-bold tracking-wider gold-border">讀解分析</span>
+                    <span class="text-gray-400 text-xs">粉娘的生命歷程 🌸</span>
+                </div>
+                <!-- 進度條 -->
+                <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden mb-6">
+                    <div id="progress-bar" class="gold-bg h-full w-0 transition-all duration-500"></div>
+                </div>
+
+                <!-- 題目敘述 -->
+                <h3 id="question-text" class="text-xl md:text-2xl font-bold leading-relaxed mb-6">
+                    加載問題中... 👵
+                </h3>
+            </div>
+
+            <!-- 選項按鈕區 -->
+            <div id="options-container" class="grid grid-cols-1 gap-4 my-4">
+                <!-- 選項會由 JS 動態生成 -->
+            </div>
+
+            <!-- 回饋訊息區 -->
+            <div id="feedback-container" class="hidden mt-4 p-4 rounded-xl text-center font-bold text-base transition-all duration-300">
+                <span id="feedback-emoji" class="text-2xl mr-2">🎉</span>
+                <span id="feedback-text">答對了！你太優秀了！</span>
+                <button id="next-btn" class="mt-3 block mx-auto bg-white text-black py-2 px-6 rounded-full font-bold btn-hover text-sm">
+                    下一關 ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 結算畫面 -->
+        <div id="result-screen" class="hidden bg-[#1c1c1c] p-8 rounded-3xl gold-border text-center space-y-6">
+            <div class="text-7xl">🎉✨🏆</div>
+            <h2 class="text-3xl font-black text-white">恭喜完成《死去活來》挑戰！</h2>
+            <p class="text-xl text-gray-300">
+                你今天的得分是：<span id="final-score" class="text-yellow-400 font-extrabold text-3xl">0</span> / 100 分 🌟
+            </p>
+            
+            <!-- 評語與省思卡 -->
+            <div class="bg-black bg-opacity-40 p-6 rounded-2xl max-w-xl mx-auto text-left space-y-3">
+                <h4 class="font-bold text-[#D4AF37] text-lg flex items-center">
+                    <span>💡</span> <span class="ml-2">探險家文學評語與生活省思：</span>
+                </h4>
+                <p id="assessment-text" class="text-gray-300 text-sm leading-relaxed">
+                    正在產生你的評語...
+                </p>
+                <div class="border-t border-gray-800 pt-3 text-xs text-gray-400">
+                    <strong>🧡 思考一分鐘：</strong> 小說最後粉娘說「下一次，下一次我真的就走了」，這份無奈深深撞擊著人倫。你有多久沒有好好陪伴身邊的長輩、給他們一個溫暖的問候了呢？
+                </div>
+            </div>
+
+            <button id="restart-btn" class="gold-bg text-black font-black py-3 px-8 rounded-full text-base btn-hover">
+                再玩一次，挑戰完美滿分！ 🔄
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 頁尾宣告 -->
+    <footer class="w-full text-center py-4 text-xs text-gray-600">
+        <p>EduGame Weaver Bot 🪄💖 友情調製 ・ 本教學資源參考自 龍騰高中國文第二冊第十課《死去活來》</p>
+    </footer>
+
+    <!-- JavaScript 遊戲邏輯與特效 -->
+    <script>
+        // --- 1. 題目資料庫 ---
+        // 精心設計 10 道題，覆蓋課文內容、寫作技巧、字詞辨析與大意省思
+        const questions = [
+            {
+                tag: "🌟 課文理解",
+                text: "小說開頭提到「老樹敗根」，這是運用了哪種修辭法？主要用來比喻什麼？",
+                options: [
+                    { text: "譬喻法，比喻粉娘年老而身體機能衰退 🍂", isCorrect: true },
+                    { text: "轉化法，比喻鄉下的大自然缺乏生氣 🌳", isCorrect: false },
+                    { text: "倒反法，諷刺子孫對老人的照顧不周 🧑‍🤝‍🧑", isCorrect: false },
+                    { text: "誇張法，形容樹木即將枯死的景象 🥀", isCorrect: false }
+                ]
+            },
+            {
+                tag: "🏮 民俗與禮俗",
+                text: "傳統禮俗中，為什麼鄉下老人臨終前「不希望在外頭過往」，要急著用救護車送回山上老家？",
+                options: [
+                    { text: "因為山上空氣比較好，有利於最後的養病 ⛰️", isCorrect: false },
+                    { text: "為了「壽終正寢」，人要在最神聖的家裡正廳斷氣，才算圓滿走完人生 🏠", isCorrect: true },
+                    { text: "因為在都市過世需要繳交高額的喪葬稅金 💸", isCorrect: false },
+                    { text: "為了避免驚擾到都市住宅區的鄰居 🏢", isCorrect: false }
+                ]
+            },
+            {
+                tag: "💔 社會議題",
+                text: "粉娘第一次彌留時，全家「大大小小四十八個人從各地趕回來」，作者說這對他們來說「算難得」，這句話在寫作手法上屬於什麼？",
+                options: [
+                    { text: "直抒胸臆，讚美謝家是個非常團結的大家族 👨‍👩‍👧‍👦", isCorrect: false },
+                    { text: "借景抒情，形容山上景色多麼吸引人 🌅", isCorrect: false },
+                    { text: "倒反與映襯，諷刺子孫平常根本不回來團圓，必須等「死亡」才能聚首 🎭", isCorrect: true },
+                    { text: "懸念法，暗示接著會有巨大的災難發生 🌪️", isCorrect: false }
+                ]
+            },
+            {
+                tag: "🐾 象徵與對比",
+                text: "小說中，為什麼那隻「盡職的老狗」會對湧入的子孫們「猛吠、提出警告」，甚至挨主人的棍子？",
+                options: [
+                    { text: "老狗因為年老神經錯亂，得了狂犬病 🐶", isCorrect: false },
+                    { text: "因為子孫們對老狗不友善、搶牠的食物 🍖", isCorrect: false },
+                    { text: "暗示這群「至親」平常極少回鄉，對老狗而言他們就如同「陌生人」一樣 👥", isCorrect: true },
+                    { text: "因為老狗喜歡跟小孩子玩耍，興奮過度 🎈", isCorrect: false }
+                ]
+            },
+            {
+                tag: "💬 字詞辨析",
+                text: "閩南語中有些極具地方特色的用語，下列配對何者正確？",
+                options: [
+                    { text: "「呷飽未」是指「吃飽了沒」；「查甫祖」是指「曾祖父」 👴", isCorrect: true },
+                    { text: "「公媽」是指「公公和媽媽」；「灶腳」是指「肥沃的土地」 🌾", isCorrect: false },
+                    { text: "「做祖」是指「去拜祖先」；「伊」是指「椅子」 🪑", isCorrect: false },
+                    { text: "「歹勢」是指「局勢不好」；「保庇」是指「保險費用」 💳", isCorrect: false }
+                ]
+            },
+            {
+                tag: "🤔 讀解分析",
+                text: "粉娘第一次奇蹟甦醒後，曾孫輩被推到前面卻哭著說「我要回家。我不要在這裡」，這反映了什麼現象？",
+                options: [
+                    { text: "曾孫輩對粉娘充滿了討厭與憎恨 💢", isCorrect: false },
+                    { text: "城鄉生活差距與長久缺乏互動產生的代溝與隔閡，對老家感到陌生和懼怕 🏙️", isCorrect: true },
+                    { text: "曾孫輩單純因為沒有網路可以使用而哭鬧 📱", isCorrect: false },
+                    { text: "粉娘家裡有傳說中的鬼怪出沒 👻", isCorrect: false }
+                ]
+            },
+            {
+                tag: "⚖️ 劇情對比",
+                text: "粉娘「第二次彌留」與第一次相比，子孫的反應出現了什麼令人心酸的變化？",
+                options: [
+                    { text: "子孫感到非常高興，因為又可以回老家聚餐了 🍲", isCorrect: false },
+                    { text: "子孫感到猶豫、推託，甚至問「會不會和上一次一樣」，擔心白跑一趟 😔", isCorrect: true },
+                    { text: "子孫們立刻包下高鐵、租用直升機全速趕回山上 🚁", isCorrect: false },
+                    { text: "所有子孫全部切斷電話聯絡，直接失聯 📵", isCorrect: false }
+                ]
+            },
+            {
+                tag: "👵 人物刻劃",
+                text: "第二大段中，粉娘甦醒後身體虛弱，但天未亮就把香都燒好了，還遺憾沒有力氣到「灶腳泡清茶供神」。這表現出粉娘怎樣的性格？",
+                options: [
+                    { text: "性格頑固，喜歡強人所難 😠", isCorrect: false },
+                    { text: "信仰虔誠，不求自身健康，一心理所當然只為子孫平安與前途祈福的慈愛與無私 🧡", isCorrect: true },
+                    { text: "喜愛勞動，一刻也閒不下來 🧹", isCorrect: false },
+                    { text: "不相信現代醫學，只想依靠神明 😇", isCorrect: false }
+                ]
+            },
+            {
+                tag: "🕵️ 敘事觀點",
+                text: "本篇小說《死去活來》是採用哪一種敘事觀點寫成的？",
+                options: [
+                    { text: "第一人稱觀點，由粉娘的么兒「炎坤」親自向讀者訴說故事 🧑", isCorrect: false },
+                    { text: "第一人稱旁觀者觀點，由老狗的視角來寫 🐕", isCorrect: false },
+                    { text: "第三人稱全知觀點，敘事者能自由呈現粉娘、炎坤、親戚甚至老狗的內心想法 👁️‍", isCorrect: true },
+                    { text: "第二人稱觀點，用「你」的口吻帶領讀者扮演粉娘 📖", isCorrect: false }
+                ]
+            },
+            {
+                tag: "🎭 深層諷刺",
+                text: "小說結尾，第二次甦醒的粉娘焦急地對圍觀、露出疑惑眼神的家人說：「下一次，下一次我真的就走了。下一次。」這句話有什麼深層的用意？",
+                options: [
+                    { text: "粉娘在對家人開玩笑，舒緩大家緊張的情緒 😄", isCorrect: false },
+                    { text: "粉娘真的可以精確掌控自己的死亡日期 🗓️", isCorrect: false },
+                    { text: "粉娘在向子孫發誓，保證以後不會再用死而復生來「欺騙」或「麻煩」大家，令人感到無比難堪與悲涼 🥀", isCorrect: true },
+                    { text: "預告會有續集小說的出版，敬請期待 📣", isCorrect: false }
+                ]
+            }
+        ];
+
+        // --- 2. 遊戲狀態變數 ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        // --- 3. DOM 元素選取 ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const questionTag = document.getElementById('question-tag');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackEmoji = document.getElementById('feedback-emoji');
+        const feedbackText = document.getElementById('feedback-text');
+        const nextBtn = document.getElementById('next-btn');
+        const finalScore = document.getElementById('final-score');
+        const assessmentText = document.getElementById('assessment-text');
+
+        // --- 4. 遊戲初始化 ---
+        function initGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            canAnswer = true;
+            
+            scoreDisplay.textContent = score;
+            progressText.textContent = `1 / ${questions.length}`;
+            progressBar.style.width = '0%';
+
+            startScreen.classList.remove('hidden');
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            feedbackContainer.classList.add('hidden');
+        }
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', initGame);
+        nextBtn.addEventListener('click', showNextQuestion);
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // --- 5. 載入問題與生成選項 ---
+        function loadQuestion() {
+            canAnswer = true;
+            feedbackContainer.classList.add('hidden');
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            // 更新關卡標籤與文字
+            questionTag.textContent = currentQuestion.tag;
+            questionText.textContent = `${currentQuestionIndex + 1}. ${currentQuestion.text}`;
+            
+            // 更新上方進度條與文字
+            progressText.textContent = `${currentQuestionIndex + 1} / ${questions.length}`;
+            const percentage = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${percentage}%`;
+
+            // 清空舊選項
+            optionsContainer.innerHTML = '';
+
+            // 動態生成選項按鈕
+            currentQuestion.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-2xl bg-[#262626] hover:bg-gray-800 border border-gray-800 hover:border-[#D4AF37] text-white font-medium text-sm md:text-base btn-hover flex justify-between items-center transition-all duration-300";
+                
+                // 選項文字
+                const textSpan = document.createElement('span');
+                textSpan.textContent = opt.text;
+                btn.appendChild(textSpan);
+
+                // 綁定點擊事件
+                btn.addEventListener('click', () => selectOption(btn, opt));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // --- 6. 選擇答案之判定與美化回饋 ---
+        function selectOption(button, option) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const allButtons = optionsContainer.querySelectorAll('button');
+            
+            if (option.isCorrect) {
+                // 答對了！
+                score += 10;
+                scoreDisplay.textContent = score;
+                button.classList.remove('bg-[#262626]');
+                button.classList.add('bg-green-950', 'border-green-400', 'text-green-200');
+                
+                // 產生小綠勾
+                const tick = document.createElement('span');
+                tick.textContent = "✅";
+                button.appendChild(tick);
+
+                // 熱情正向回饋
+                showFeedback(true);
+                triggerFireworks(); // 絢麗煙火特效！
+            } else {
+                // 答錯了
+                button.classList.remove('bg-[#262626]');
+                button.classList.add('bg-red-950', 'border-red-400', 'text-red-200');
+
+                // 產生紅色叉叉
+                const cross = document.createElement('span');
+                cross.textContent = "❌";
+                button.appendChild(cross);
+
+                // 亮出正確答案
+                const currentQuestion = questions[currentQuestionIndex];
+                const correctIdx = currentQuestion.options.findIndex(o => o.isCorrect);
+                if (correctIdx !== -1) {
+                    allButtons[correctIdx].classList.add('border-green-400', 'text-green-300', 'bg-green-950', 'opacity-90');
+                }
+
+                // 溫柔引導回饋
+                showFeedback(false);
+            }
+
+            // 禁用其餘按鈕，並稍微調低透明度
+            allButtons.forEach(btn => {
+                if (btn !== button && !btn.classList.contains('bg-green-950')) {
+                    btn.classList.add('opacity-40');
+                }
+            });
+        }
+
+        // --- 7. 顯示正向/溫柔回饋 ---
+        const sweetEncouragements = [
+            "哇！你太聰明了！簡直是文學小大師！🌟",
+            "完全正確！粉娘在天上也會為你鼓掌！🎉",
+            "超級厲害！你對課文的理解深入到了靈魂深處！💖",
+            "完美解答！這題非常考驗閱讀細節喔！👍",
+            "答對了！你的文學直覺敏銳得像黃春明大師一樣！🧠"
+        ];
+
+        const gentleReminders = [
+            "沒關係，再試一次看看！這題很有深意喔！😊",
+            "差一點點！你可以重新翻翻課本，加油！💪",
+            "這個有點難，讀懂了它就讀懂了這篇小說的精華！💡",
+            "沒關係！挫折是學習的養分，下一題一定難不倒你！🌱",
+            "哎呀，差點就對了！繼續保持對故事的關懷喔！🧡"
+        ];
+
+        function showFeedback(isCorrect) {
+            feedbackContainer.classList.remove('hidden', 'bg-green-950', 'bg-red-950', 'border-green-500', 'border-red-500', 'text-green-200', 'text-red-200');
+            
+            if (isCorrect) {
+                feedbackContainer.classList.add('bg-green-950', 'text-green-200', 'border', 'border-green-500', 'animate-correct');
+                feedbackEmoji.textContent = "🌟";
+                const randomMsg = sweetEncouragements[Math.floor(Math.random() * sweetEncouragements.length)];
+                feedbackText.textContent = randomMsg;
+            } else {
+                feedbackContainer.classList.add('bg-red-950', 'text-red-200', 'border', 'border-red-500');
+                feedbackEmoji.textContent = "💡";
+                const randomMsg = gentleReminders[Math.floor(Math.random() * gentleReminders.length)];
+                feedbackText.textContent = randomMsg;
+            }
+
+            // 平滑滾動到回饋區
+            feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // --- 8. 下一題或結算 ---
+        function showNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // --- 9. 顯示結算報告與溫暖評價 ---
+        function showResults() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            progressBar.style.width = "100%";
+            finalScore.textContent = score;
+
+            let resultMsg = "";
+            if (score === 100) {
+                resultMsg = "👑 <strong>【傳奇文學巨擘級】</strong>太驚人了！你拿到了 100 分滿分！你對〈死去活來〉這篇鄉土經典有著完美的理解，從人物情感、象徵意境到民俗反諷，都逃不過你敏銳的雙眼。希望粉娘對天倫之樂的渴望、作者對高齡社會的深層呼喚，已在你的心中埋下了愛與關懷的種子。請繼續保持這份對社會弱勢與長輩的慈悲心！💖";
+                triggerVictoryCascade(); // 超級勝利彩色紙屑大瀑布！
+            } else if (score >= 80) {
+                resultMsg = "✨ <strong>【文學大師級】</strong>太優秀了！你對小說細節掌握得非常棒！你懂得透過「老狗對至親狂吠」看見親情疏離、也能體會「下一次」這句話背後那種進退兩難、不被歡迎的尷尬難堪。在生活裡，相信你也是個體貼、細心的溫暖孩子，別忘了有空去向阿公阿嬤、爸爸媽媽說聲「辛苦了，我愛你」喔！👴👵";
+            } else if (score >= 60) {
+                resultMsg = "🎓 <strong>【優秀研究員級】</strong>恭喜及格！你對〈死去活來〉的基礎情節與大意有著不錯的認識。黃春明筆下這些被遺留在鄉間的老人，一生貢獻青春卻在老去後如同「放生」般自生自滅。粉娘兩次「死去活來」在生死之間的掙扎和難堪，是值得我們每個人深思的。建議可以再次挑戰，拿到更高的榮譽喔！🔥";
+            } else {
+                resultMsg = "🌱 <strong>【文學探索新星】</strong>挑戰完成！雖然分數稍低，但別氣餒！這是一篇深具黑色幽默與底層哀傷的小說，需要我們多花一點心思、在字裡行間去體會主角粉娘那種「活著沒人陪，快死了大家才急著回來」的荒謬與委屈。非常鼓勵你再挑戰一次，加深對課文的理解，你一定會學到更多！💪";
+            }
+
+            assessmentText.innerHTML = resultMsg;
+        }
+
+
+        // ==========================================
+        // --- 10. 炫酷彩色粒子紙屑煙火特效 (Canvas Particle System) ---
+        // ==========================================
+        const canvas = document.getElementById('celebration-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 8 + 4;
+                this.speedX = Math.random() * 8 - 4;
+                this.speedY = Math.random() * -12 - 4; // 往上噴發
+                this.gravity = 0.25;
+                this.color = color;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.015 + 0.01;
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 10 - 5;
+            }
+
+            update() {
+                this.speedY += this.gravity;
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.alpha -= this.decay;
+                this.rotation += this.rotationSpeed;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                // 畫出可愛的小長方形或圓形紙屑
+                if (Math.random() > 0.5) {
+                    ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size/2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        const colors = ['#D4AF37', '#AA7C11', '#FFDF00', '#FF5733', '#33FF57', '#3357FF', '#F333FF'];
+
+        // 答對時的煙火發射
+        function triggerFireworks() {
+            const startX = canvas.width / 2;
+            const startY = canvas.height * 0.8;
+            for (let i = 0; i < 40; i++) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                particles.push(new Particle(startX, startY, color));
+            }
+        }
+
+        // 獲得滿分/大勝時的繽紛雨
+        function triggerVictoryCascade() {
+            let timer = 0;
+            const interval = setInterval(() => {
+                timer++;
+                // 從左右兩側發射
+                for (let i = 0; i < 15; i++) {
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    particles.push(new Particle(0, canvas.height * 0.8, color));
+                    particles.push(new Particle(canvas.width, canvas.height * 0.8, color));
+                }
+                // 稍微修改兩側發射的方向 speedX
+                particles.forEach(p => {
+                    if (p.x === 0) p.speedX = Math.random() * 12 + 5; // 往右噴
+                    if (p.x === canvas.width) p.speedX = Math.random() * -12 - 5; // 往左噴
+                });
+
+                if (timer > 8) clearInterval(interval);
+            }, 250);
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        // 啟動動畫循環
+        animateParticles();
+
+        // 網頁載入時初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initGame();
+        });
+    </script>
+</body>
+</html>
